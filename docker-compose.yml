@@ -1,0 +1,180 @@
+name: lendbridge
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env (copy .env.example to .env)}"
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-lendbridge}
+      MYSQL_USER: ${MYSQL_USER:-lendbridge}
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env (copy .env.example to .env)}"
+      TZ: UTC
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+00:00
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    networks:
+      - lendbridge
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: runtime
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      DB_URL: "jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-lendbridge}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=utf8"
+      DB_USERNAME: ${MYSQL_USER:-lendbridge}
+      DB_PASSWORD: "${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env (copy .env.example to .env)}"
+      SERVER_PORT: 8080
+      JWT_SECRET: "${JWT_SECRET:?Set JWT_SECRET in .env - at least 32 bytes; generate with openssl rand -base64 48}"
+      ACCESS_TOKEN_MINUTES: ${ACCESS_TOKEN_MINUTES:-15}
+      REFRESH_TOKEN_DAYS: ${REFRESH_TOKEN_DAYS:-7}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+      AUTH_RATE_LIMIT_PER_MINUTE: ${AUTH_RATE_LIMIT_PER_MINUTE:-20}
+      TRUST_PROXY_HEADERS: ${TRUST_PROXY_HEADERS:-false}
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-admin@lendbridge.local}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      BOOTSTRAP_ADMIN_NAME: ${BOOTSTRAP_ADMIN_NAME:-LendBridge Administrator}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:5173}
+      INVITATION_EXPIRY_HOURS: ${INVITATION_EXPIRY_HOURS:-72}
+      PASSWORD_RESET_EXPIRY_MINUTES: ${PASSWORD_RESET_EXPIRY_MINUTES:-30}
+      STORAGE_LOCAL_PATH: /app/storage
+      MAIL_ENABLED: ${MAIL_ENABLED:-false}
+      MAIL_HOST: ${MAIL_HOST:-localhost}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-false}
+      MAIL_STARTTLS: ${MAIL_STARTTLS:-false}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@lendbridge.local}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-LendBridge}
+      SCHEDULING_ENABLED: ${SCHEDULING_ENABLED:-true}
+      DUE_REMINDER_CRON: ${DUE_REMINDER_CRON:-0 0 8 * * *}
+      STATUS_REFRESH_CRON: ${STATUS_REFRESH_CRON:-0 5 0 * * *}
+      LOG_LEVEL_ROOT: ${LOG_LEVEL_ROOT:-INFO}
+      LOG_LEVEL_APP: ${LOG_LEVEL_APP:-INFO}
+      JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=75}
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    volumes:
+      - backend_storage:/app/storage
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks:
+      - lendbridge
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: dev
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_started
+    environment:
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080/api/v1}
+      CHOKIDAR_USEPOLLING: "true"
+      CHOKIDAR_INTERVAL: "400"
+    ports:
+      - "${FRONTEND_PORT:-5173}:5173"
+    volumes:
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+    networks:
+      - lendbridge
+
+  # ---------------------------------------------------------------------------
+  # Test profile services: docker compose run --rm backend-test
+  #                         docker compose run --rm frontend-test
+  # ---------------------------------------------------------------------------
+  mysql-test:
+    profiles: ["test"]
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: lendbridge_test_root
+      MYSQL_DATABASE: lendbridge_test
+      MYSQL_USER: lendbridge
+      MYSQL_PASSWORD: lendbridge_test
+      TZ: UTC
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+00:00
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+      start_period: 15s
+    networks:
+      - lendbridge
+
+  backend-test:
+    profiles: ["test"]
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: test
+    depends_on:
+      mysql-test:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: test
+      DB_URL: jdbc:mysql://mysql-test:3306/lendbridge_test?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=utf8&rewriteBatchedStatements=true
+      DB_USERNAME: lendbridge
+      DB_PASSWORD: lendbridge_test
+      JWT_SECRET: lendbridge-test-only-jwt-secret-that-is-long-enough-for-hs256-signing
+      COOKIE_SECURE: "false"
+      SCHEDULING_ENABLED: "false"
+      AUTH_RATE_LIMIT_PER_MINUTE: "100000"
+      MAIL_ENABLED: "false"
+      BOOTSTRAP_ADMIN_EMAIL: admin@test.lendbridge.local
+      BOOTSTRAP_ADMIN_PASSWORD: "TestAdmin@2026!"
+      BOOTSTRAP_ADMIN_NAME: Test Administrator
+      STORAGE_LOCAL_PATH: /tmp/lendbridge-test-storage
+    networks:
+      - lendbridge
+
+  frontend-test:
+    profiles: ["test"]
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: test
+    environment:
+      CI: "true"
+    networks:
+      - lendbridge
+
+volumes:
+  mysql_data:
+  backend_storage:
+  frontend_node_modules:
+
+networks:
+  lendbridge:
+    driver: bridge

@@ -1,0 +1,9 @@
+# Development profile - verbose application logging, verbose SQL off by default.
+logging:
+  level:
+    com.lendbridge: DEBUG
+    org.springframework.web: INFO
+
+lendbridge:
+  scheduling:
+    enabled: ${SCHEDULING_ENABLED:true}

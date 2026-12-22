@@ -1,0 +1,132 @@
+spring:
+  application:
+    name: lendbridge-backend
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/lendbridge?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=utf8}
+    username: ${DB_USERNAME:lendbridge}
+    password: ${DB_PASSWORD:lendbridge}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+      minimum-idle: 2
+      connection-timeout: 30000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+        format_sql: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+    clean-disabled: true
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 30MB
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${MAIL_SMTP_AUTH:false}
+          starttls:
+            enable: ${MAIL_STARTTLS:false}
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  forward-headers-strategy: framework
+  error:
+    include-stacktrace: never
+    include-message: never
+    include-binding-errors: never
+    whitelabel:
+      enabled: false
+  servlet:
+    encoding:
+      charset: UTF-8
+      force: true
+
+management:
+  health:
+    # Email delivery is optional; never let an unreachable SMTP server mark the API unhealthy.
+    mail:
+      enabled: false
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: LendBridge API
+    version: 1.0.0
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+  default-produces-media-type: application/json
+
+logging:
+  level:
+    root: ${LOG_LEVEL_ROOT:INFO}
+    com.lendbridge: ${LOG_LEVEL_APP:INFO}
+    org.springframework.security: WARN
+    org.hibernate.SQL: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level [%X{requestId:-}] [%thread] %logger{40} - %msg%n"
+
+lendbridge:
+  security:
+    jwt-secret: ${JWT_SECRET:}
+    jwt-issuer: lendbridge
+    access-token-minutes: ${ACCESS_TOKEN_MINUTES:15}
+    refresh-token-days: ${REFRESH_TOKEN_DAYS:7}
+    cookie-secure: ${COOKIE_SECURE:true}
+    auth-rate-limit-per-minute: ${AUTH_RATE_LIMIT_PER_MINUTE:20}
+    trust-proxy-headers: ${TRUST_PROXY_HEADERS:false}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  bootstrap:
+    admin-email: ${BOOTSTRAP_ADMIN_EMAIL:}
+    admin-password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+    admin-name: ${BOOTSTRAP_ADMIN_NAME:LendBridge Administrator}
+  storage:
+    local-path: ${STORAGE_LOCAL_PATH:./storage}
+  mail:
+    enabled: ${MAIL_ENABLED:false}
+    from-address: ${MAIL_FROM:no-reply@lendbridge.local}
+    from-name: ${MAIL_FROM_NAME:LendBridge}
+  app-base-url: ${APP_BASE_URL:http://localhost:5173}
+  invitation-expiry-hours: ${INVITATION_EXPIRY_HOURS:72}
+  password-reset-expiry-minutes: ${PASSWORD_RESET_EXPIRY_MINUTES:30}
+  scheduling:
+    enabled: ${SCHEDULING_ENABLED:true}
+    due-reminder-cron: ${DUE_REMINDER_CRON:0 0 8 * * *}
+    status-refresh-cron: ${STATUS_REFRESH_CRON:0 5 0 * * *}

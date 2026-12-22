@@ -1,0 +1,14 @@
+package com.lendbridge.notification;
+
+public enum NotificationType {
+    INVITATION_SENT,
+    INVITATION_ACCEPTED,
+    WELCOME,
+    KYC_SUBMITTED,
+    KYC_APPROVED,
+    KYC_REJECTED,
+    FINANCIAL_RECORD_ACTIVATED,
+    UPCOMING_DUE,
+    PAYMENT_RECORDED,
+    PAYMENT_REVERSED
+}
