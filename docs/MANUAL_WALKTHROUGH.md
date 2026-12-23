@@ -9,7 +9,7 @@ A step-by-step script for exercising the whole web application by hand: invitati
 
 ## Before you start — two fixes to verify
 
-1. **Admin KYC display:** sign in as an administrator and open **Profile** (avatar menu → *My profile* or sidebar *Profile*). The KYC tile should read **“Not applicable for administrators”** — never “Not Submitted”. Administrators are reviewers, not KYC applicants; the `/kyc` route sends admins to `/forbidden` and `POST /api/v1/kyc/me` is rejected with `403 KYC_NOT_APPLICABLE`.
+1. **Admin KYC display:** sign in as an administrator and open **My profile** from the avatar menu at the top right (providers/recipients also have **Profile** in the sidebar). The KYC tile should read **“Not applicable for administrators”** — never “Not Submitted”. Administrators are reviewers, not KYC applicants; the `/kyc` route sends admins to `/forbidden`, the avatar menu hides *KYC verification* for admins, and `POST /api/v1/kyc/me` is rejected with `403 KYC_NOT_APPLICABLE`.
 2. **Logout confirmation:** at the bottom of the left sidebar click **Logout** (text button). A **“Logout?”** dialog opens; **Stay signed in** keeps the session, **Logout** in the dialog signs out and returns to `/login`. The avatar menu’s **Logout** item opens the same confirmation.
 
 ## Roles and the ledger rule
@@ -46,7 +46,7 @@ When using the example dates 23 Dec 2026 → first due 30 Dec 2026, the provider
 1. Sign in as `admin@lendbridge.local`.
 2. Sidebar → **Invitations** → **New invitation**.
 3. Fill **Full name** (e.g. `Walkthrough Provider`), **Email address** (e.g. `walkthrough.provider@lendbridge.local`), **Role** = **Funds Provider** → **Create invitation**.
-4. With `MAIL_ENABLED=false`, a green card shows the single-use link (`/accept-invitation?token=…`) valid for 72 hours. Click **Copy link**; the same link is available from the table’s **Copy link** action while the invitation is `PENDING`.
+4. With `MAIL_ENABLED=false`, an **“Invitation ready for …”** card shows the single-use link (`/accept-invitation?token=…`) valid for 72 hours. Click **Copy link**; the same link is available from the table’s **Copy link** action while the invitation is `PENDING`.
 5. Optional: test **Revoke** on a spare invitation and confirm the link then fails; use the status filter/search on the list.
 
 > **Pre-created for this workspace:** two fresh `PENDING` invitations already exist for `Walkthrough Provider` (`walkthrough.provider@lendbridge.local`) and `Walkthrough Recipient` (`walkthrough.recipient@lendbridge.local`). Use the links supplied in the chat, or create your own as above.
@@ -181,17 +181,17 @@ Walk the remaining admin sidebar items:
 
 | Tab | Things to try / expected |
 |---|---|
-| **Dashboard** | Separate **Provider ledger** and **Recipient ledger** summaries (never combined), monthly flows chart, upcoming dues, overdue installments, recent payments across both ledgers, recent audit activity. |
+| **Dashboard** | **Operations dashboard** with separate **Provider ledger** and **Recipient ledger** cards (never netted), **Monthly flows** chart (separate gross flows per ledger), **Upcoming dues**, **Overdue installments**, **Recent payments** across both ledgers, and **Recent activity** from the audit trail. |
 | **Users** | Search, filter by role/status. KYC column shows **Not applicable** for ADMIN and a status badge for provider/recipient accounts. Activate/deactivate is available with confirmation — avoid deactivating the walkthrough account while testing it, or reactivate immediately. |
 | **Invitations** | Status filter, search, copy link for `PENDING` invites, revoke a pending invite with confirmation. Accepted invites show accepted time and no copy action. |
 | **KYC Review** | **Pending review** and **All submissions** tabs; status filter (All statuses / Pending review / Approved / Rejected); open a submission with **Review** (pending) or **View** (decided) to inspect details/documents, approve or reject with a reason. |
 | **Funds Received / Provider Payments** | Already exercised; also try filters (status, account, date range) and **View** on a draft/completed/cancelled record. |
 | **Funds Disbursed / Recipient Payments** | Already exercised; filters and payment detail/reversal. |
-| **Due Schedules** | Both ledgers in one table with **Ledger**, **Payment status**, **Due date from/to** and search filters; rows link to their record/account. |
+| **Due Schedules** | Both ledgers in one table with **Ledger** and **Account** columns, plus **Payment status**, **Due date from/to** and search filters (record, account name or email). |
 | **Reports** | Catalogue of 12 reports: selected report loads a preview and **Refresh**, **Download CSV**, **Download PDF** (server-generated attachments). Try **Financial overview** (period), **Collections** (period), **Outstanding balances** (ledger filter), **Users**, **KYC submissions** (IDs masked), **Audit extract**. Invalid filters (e.g. from after to) show field errors. |
 | **Audit Logs** | Filter by action (e.g. `PAYMENT_REVERSED`, `KYC_SUBMITTED`, `FUNDS_RECEIVED_POSTED`, `SETTINGS_UPDATED`), entity type, actor email or summary; **View** opens metadata. Reversal entries include the reason you typed. |
 | **Settings** | Organisation name, support email, statement footer, currency code/symbol, due-soon window and due-reminder window. Editing and saving is audited with before/after values; the notice explains currency display rules and that stored amounts are never recalculated. If you change a value for testing, restore it afterwards. |
-| **Notifications** (bell icon) | Shared inbox for the admin: invitation/KYC/payment notifications; unread badge in the sidebar and header; mark read/all read. |
+| **Notifications** (header bell) | Shared inbox for the admin: invitation/KYC/payment notifications; unread badge on the header bell (provider/recipient portals also show a count next to the Notifications sidebar item); mark read/all read. |
 | **Profile** (avatar menu) | Contact details editable; **KYC — Not applicable for administrators**; no KYC prompt anywhere for admin accounts. |
 
 ## Part 12 — Quick expected-results checklist
