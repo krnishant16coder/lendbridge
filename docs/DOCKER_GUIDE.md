@@ -175,7 +175,7 @@ Services `mysql-test`, `backend-test` and `frontend-test` belong to the Compose 
 # Backend: 73 tests against a disposable MySQL 8.4 (tmpfs data dir, empty database, Flyway migrates on start)
 docker compose run --rm --build backend-test
 
-# Frontend: 72 tests (Vitest) in the Node 22 test stage
+# Frontend: 77 tests (Vitest) in the Node 22 test stage
 docker compose run --rm frontend-test
 
 # Run both

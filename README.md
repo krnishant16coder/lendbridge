@@ -73,7 +73,7 @@ The Spring Boot REST API is the single source of financial truth. The React SPA 
 | Flyway (`V1`–`V3`), `ddl-auto: validate` | TanStack Query 5, Axios 1.7 |
 | springdoc-openapi 2.8.17 (Swagger UI) | React Hook Form 7 + Zod 3 |
 | OpenPDF 2.4.1 (PDF exports) | Recharts, Lucide React |
-| Spring Mail (optional SMTP), Spring Scheduling | Vitest 3 + Testing Library (72 tests) |
+| Spring Mail (optional SMTP), Spring Scheduling | Vitest 3 + Testing Library (77 tests) |
 | JUnit 5, Mockito, MockMvc (73 tests) | `tsc --noEmit`, `vite build` |
 
 Runtime: Docker Compose with `mysql:8.4`, a multi-stage `backend/Dockerfile` (Maven build → Temurin 21 JRE Alpine, non-root) and a multi-stage `frontend/Dockerfile` (Node 22 Alpine dev/test/build → nginx prod).
@@ -105,7 +105,7 @@ lendbridge/
 │       ├── components/             # ui, domain, charts, modals, layout, toast
 │       ├── hooks/, lib/, types/    # api client, formatters, errors, download, constants
 │       ├── pages/                  # auth, admin, portal, shared pages
-│       └── **/*.test.ts(x)         # 11 Vitest files
+│       └── **/*.test.ts(x)         # 13 Vitest files
 ├── docs/
 │   ├── ARCHITECTURE.md             # system design, module map, data flows, decisions
 │   ├── DATABASE_DESIGN.md          # ERD, every table, constraints, indexes, retention
@@ -113,7 +113,8 @@ lendbridge/
 │   ├── SECURITY.md                 # threat model, controls, test coverage, production checklist
 │   ├── BUSINESS_RULES.md           # calculation, schedule, status, payment, KYC, reporting rules
 │   ├── TESTING.md                  # executed commands and actual results
-│   └── DOCKER_GUIDE.md             # running, testing, backups, env reference, troubleshooting
+│   ├── DOCKER_GUIDE.md             # running, testing, backups, env reference, troubleshooting
+│   └── MANUAL_WALKTHROUGH.md       # guided hands-on walkthrough for admin, provider and recipient
 ├── scripts/
 │   └── e2e-smoke.ps1               # live black-box smoke test (96 assertions, local override ports)
 ├── docker-compose.yml              # mysql, backend, frontend + profile "test"
@@ -171,6 +172,8 @@ Wait until the services report healthy (MySQL healthcheck → backend starts, Fl
 
 ### Typical walkthrough
 
+> A full, tab-by-tab manual runbook with test data, expected EMI figures and checklist is in [docs/MANUAL_WALKTHROUGH.md](docs/MANUAL_WALKTHROUGH.md).
+
 1. **Sign in as admin** at `/login` (`admin@lendbridge.local`).
 2. **Invite accounts** at *Invitations* — choose role `FUNDS_PROVIDER` or `FUNDS_RECIPIENT`. While email is disabled (`MAIL_ENABLED=false`, the default in `.env.example`), the response includes a copyable invitation link; open it in a browser (or share it), review the invitation, set a password meeting the policy and accept.
 3. **Provider/recipient signs in**, submits **KYC** (`/kyc`) with personal details and identity documents (PDF/PNG/JPEG). Admin reviews and approves/rejects under *KYC Review*.
@@ -219,8 +222,8 @@ docker compose --profile test run --rm frontend-test
 | Suite | Result |
 |---|---|
 | Backend (`backend-test` in Docker, log `lb-backend-test-4.log`) | **73 tests, 0 failures, 0 errors, 0 skipped — BUILD SUCCESS** (47 unit + 26 integration) |
-| Frontend (`frontend-test` in Docker and local `npx vitest run`, log `lb-frontend-test-1.log`) | **11 test files, 72 tests passed** |
-| Frontend static checks | `npx tsc --noEmit` exit 0; `npm run build` succeeded (Vite 6.4.6, 2163 modules, 12.26 s; advisory chunk-size warning only) |
+| Frontend (`frontend-test` in Docker and local `npx vitest run`, logs `lb-frontend-test-1.log` and `lb-frontend-test-2.log`) | **13 test files, 77 tests passed** |
+| Frontend static checks | `npx tsc --noEmit` exit 0; `npm run build` succeeded (Vite 6.4.6, 2,163 modules, main JS 1,082.13 kB / gzip 302.24 kB; advisory chunk-size warning only) |
 | Live end-to-end smoke against the running Compose stack (script `scripts/e2e-smoke.ps1`, log `e2e-smoke-6.log`) | **96/96 assertions passed** (auth, CSRF, invitations, KYC multipart upload + download, both ledgers, payments, overpayment rejection, reversal, dashboards, 12 reports, CSV/PDF exports, statements, audit, settings, refresh rotation/reuse, mobile bearer flow, Swagger) |
 | Swagger / OpenAPI | `GET /v3/api-docs` 200 with expected paths; `/swagger-ui/index.html` 200 |
 
@@ -313,4 +316,5 @@ The full control-by-control description, automated coverage and production check
 | [docs/BUSINESS_RULES.md](docs/BUSINESS_RULES.md) | Roles and onboarding, ledger independence, references, EMI formula and worked schedules, due-date rules, record lifecycle, installment status rules, payment allocation and reversal with worked example, KYC rules, notifications, scheduled jobs, settings, dashboards/reports/statements definitions, time/currency rules, rule-to-code-and-test map. |
 | [docs/TESTING.md](docs/TESTING.md) | Strategy, how to run, per-class/per-file results of the executed runs, live smoke coverage (96 assertions), static checks/build, re-running instructions, gaps not covered. |
 | [docs/DOCKER_GUIDE.md](docs/DOCKER_GUIDE.md) | Quick start, services and ports, local overrides, common operations, complete environment variable reference, test profile, volumes/backup/restore, Dockerfile stage reference, troubleshooting, production notes. |
+| [docs/MANUAL_WALKTHROUGH.md](docs/MANUAL_WALKTHROUGH.md) | Guided manual walkthrough across all three roles: invitations, KYC review, both ledgers, EMI schedules, payments and reversals, portal tabs, statements, reports, audit, settings, notifications, admin KYC behaviour and logout confirmation. |
 | [LendBridge-Project-Details.pdf](LendBridge-Project-Details.pdf) | Printable 22-page project dossier: executive summary, architecture, data model, financial rules, API/security, frontend, Docker runbook, executed test results, documentation index and handover checklist. |

@@ -119,9 +119,15 @@ export function ProfilePage() {
               </div>
             </div>
             <dl className="grid grid-cols-2 gap-4 border-t border-slate-100 p-5">
-              <DetailItem label="KYC status">
-                <StatusBadge status={user.kycStatus} />
-              </DetailItem>
+              {user.role === 'ADMIN' ? (
+                <DetailItem label="KYC">
+                  <span className="text-xs text-slate-500">Not applicable for administrators</span>
+                </DetailItem>
+              ) : (
+                <DetailItem label="KYC status">
+                  <StatusBadge status={user.kycStatus} />
+                </DetailItem>
+              )}
               <DetailItem label="Account ID">#{user.id}</DetailItem>
               <DetailItem label="Member since">{formatDateTime(user.createdAt)}</DetailItem>
               <DetailItem label="Last sign-in">{user.lastLoginAt ? formatDateTime(user.lastLoginAt) : '—'}</DetailItem>

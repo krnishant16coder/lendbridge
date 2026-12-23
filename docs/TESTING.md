@@ -10,7 +10,7 @@
 |---|---|---|
 | Backend unit tests (47) | JUnit 5, AssertJ | Pure financial engine (`FinancialCalculator`, `ScheduleDates`, `AllocationEngine`, `SchedulePaymentStatus`), password policy, report/CSV/PDF export formatting and injection hardening. No Spring context, fast. |
 | Backend integration tests (26) | Spring Boot Test + MockMvc, JUnit 5, real MySQL 8.4 (`mysql-test`), Flyway migrations applied on startup | Full HTTP stack through the Spring Security filter chain against a real database: auth/cookies/CSRF/mobile bearer/refresh rotation/reuse, invitations, KYC multipart upload and download, ledger lifecycles, payment allocation/reversal, dashboards, reports (JSON/CSV/PDF), statements, notifications, audit, settings, scheduled jobs, OpenAPI. |
-| Frontend unit/component tests (72 in 11 files) | Vitest 3 + jsdom 26 + Testing Library 16 + user-event | Formatters, error normalization, API client interceptors (CSRF header, single-flight refresh, session-expired event), download helper, auth context, route guards, login/invitation pages, shared domain components (schedule tables, due lists, status badges). |
+| Frontend unit/component tests (77 in 13 files) | Vitest 3 + jsdom 26 + Testing Library 16 + user-event | Formatters, error normalization, API client interceptors (CSRF header, single-flight refresh, session-expired event), download helper, auth context, route guards, login/invitation pages, shared domain components (schedule tables, due lists, status badges), layout logout confirmation and role-aware profile KYC display. |
 | Static checks | TypeScript `tsc --noEmit`, Vite production build | Type safety and production bundling of the SPA. |
 | Live end-to-end smoke (96 assertions) | PowerShell script against running Docker Compose stack (`frontend` + `backend` + `mysql`) | Black-box verification of the deployed stack through real HTTP: cookies, CSRF, multipart KYC, payments, reversals, exports, refresh rotation, mobile bearer flow, Swagger. |
 
@@ -24,7 +24,7 @@ All test commands are executed from the repository root (`D:\Workspace\lendbridg
 # Backend: 73 tests against disposable MySQL 8.4 (builds the `test` stage image first)
 docker compose --profile test run --rm --build backend-test
 
-# Frontend: 72 tests
+# Frontend: 77 tests
 docker compose --profile test run --rm frontend-test
 
 # Both (backend then frontend)
@@ -96,7 +96,7 @@ No test was skipped, ignored or disabled.
 
 **Docker command:** `docker compose -f D:\Workspace\lendbridge\docker-compose.yml --env-file D:\Workspace\lendbridge\.env --profile test run --rm frontend-test`
 **Local command:** `npx vitest run` in `D:\Workspace\lendbridge\frontend`
-**Observed result (both runs):** **11 test files passed, 72 tests passed**, 0 failed, 0 skipped. Docker run duration 7.89 s; log `C:\Users\prash\AppData\Local\Temp\opencode\lb-frontend-test-1.log`.
+**Observed result (both runs):** **13 test files passed, 77 tests passed**, 0 failed, 0 skipped. Docker run duration 9.42 s (rebuilt after adding the two files below); logs `C:\Users\prash\AppData\Local\Temp\opencode\lb-frontend-test-1.log` (11 files / 72 tests, before the logout and profile additions) and `lb-frontend-test-2.log` (13 files / 77 tests).
 
 | Test file | Tests | Focus |
 |---|---:|---|
@@ -111,11 +111,13 @@ No test was skipped, ignored or disabled.
 | `src/pages/auth/PasswordChecklist.test.tsx` | 2 | Each password rule indicator evaluated independently (uppercase/lowercase/digit/special/length/no whitespace). |
 | `src/pages/auth/LoginPage.test.tsx` | 7 | Form validation, submit + redirect to role home, server error display, password visibility toggle, forgot-password link. |
 | `src/pages/auth/AcceptInvitationPage.test.tsx` | 6 | Missing-token state, preview loading/success/expired states, password checklist integration, submit success state, error handling. |
+| `src/components/layout/AppLayout.test.tsx` | 3 | Sidebar **Logout** button label, cancel keeps the session, confirm calls `logout()` and navigates to `/login`; header menu Logout uses the same confirmation dialog. |
+| `src/pages/ProfilePage.test.tsx` | 2 | Admin profile shows “KYC — Not applicable for administrators” with no KYC prompt; provider profile still shows the KYC status. |
 
 ### 4.1 Static checks and production build (executed after the final frontend code changes)
 
 - `npx tsc --noEmit` → exit code 0 (run as part of `npm run build` below and separately earlier).
-- `npm run build` (`tsc --noEmit && vite build`) → **succeeded**: Vite 6.4.6, 2163 modules transformed, `dist/index.html` 0.64 kB, CSS 43.92 kB (gzip 8.00 kB), JS 1,081.40 kB (gzip 302.05 kB), built in 12.26 s. The only warning is Vite's advisory that the main JS chunk exceeds 500 kB after minification (Recharts contributes the bulk) — not an error; route-level code splitting is a possible future optimisation.
+- `npm run build` (`tsc --noEmit && vite build`) → **succeeded** (re-run after the logout/KYC profile changes): Vite 6.4.6, 2,163 modules transformed, main JS bundle 1,082.13 kB (gzip 302.24 kB). The only warning is Vite's advisory that the main JS chunk exceeds 500 kB after minification (Recharts contributes the bulk) — not an error; route-level code splitting is a possible future optimisation.
 
 ---
 
@@ -184,8 +186,8 @@ The following were **not executed** in this phase and are stated as gaps rather 
 | Suite | Command | Result | Log |
 |---|---|---|---|
 | Backend unit + integration | `docker compose … --profile test run --rm --build backend-test` | **73 passed**, 0 failed, 0 errors, 0 skipped; BUILD SUCCESS | `lb-backend-test-4.log` |
-| Frontend unit/component | `docker compose … --profile test run --rm frontend-test` (and local `npx vitest run`) | **11 files, 72 tests passed** | `lb-frontend-test-1.log` |
+| Frontend unit/component | `docker compose … --profile test run --rm --build frontend-test` (and local `npx vitest run`) | **13 files, 77 tests passed** | `lb-frontend-test-2.log` |
 | Frontend typecheck | `npx tsc --noEmit` | exit 0 | — |
-| Frontend production build | `npm run build` | success (12.26 s; chunk-size advisory only) | — |
+| Frontend production build | `npm run build` | success (main JS 1,082.13 kB / gzip 302.24 kB; chunk-size advisory only) | — |
 | Live E2E smoke | `e2e-smoke.ps1` against Compose stack | **96/96 assertions passed** | `e2e-smoke-6.log` |
 | Swagger / OpenAPI | live HTTP check (`/v3/api-docs`, `/swagger-ui/index.html`) | 200, expected paths present | `e2e-smoke-6.log` |

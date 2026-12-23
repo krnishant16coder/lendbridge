@@ -29,6 +29,7 @@ import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { initials, titleCase } from '@/lib/format';
 import { ROLE_LABEL } from '@/lib/constants';
+import { ConfirmDialog } from '@/components/ui';
 import type { Role } from '@/types/api';
 
 interface NavItem {
@@ -151,6 +152,8 @@ export function AppLayout() {
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const groups = user ? NAV[user.role] : [];
 
@@ -180,9 +183,20 @@ export function AppLayout() {
     setMenuOpen(false);
   }, [location.pathname]);
 
+  const requestLogout = () => {
+    setMenuOpen(false);
+    setLogoutOpen(true);
+  };
+
   const handleLogout = async () => {
-    await logout();
-    navigate('/login', { replace: true });
+    setLoggingOut(true);
+    try {
+      await logout();
+      setLogoutOpen(false);
+      navigate('/login', { replace: true });
+    } finally {
+      setLoggingOut(false);
+    }
   };
 
   if (!user) return null;
@@ -264,16 +278,15 @@ export function AppLayout() {
               <div className="truncate text-[13px] font-semibold text-white">{user.fullName}</div>
               <div className="truncate text-[11px] text-slate-400">{ROLE_LABEL[user.role]}</div>
             </div>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="rounded-lg p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-white"
-              title="Sign out"
-              aria-label="Sign out"
-            >
-              <LogOut className="h-4 w-4" />
-            </button>
           </div>
+          <button
+            type="button"
+            onClick={requestLogout}
+            className="mt-2 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-slate-400 transition hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+          >
+            <LogOut className="h-4 w-4" aria-hidden />
+            Logout
+          </button>
         </div>
       </aside>
 
@@ -366,9 +379,9 @@ export function AppLayout() {
                       type="button"
                       role="menuitem"
                       className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-rose-600 hover:bg-rose-50"
-                      onClick={handleLogout}
+                      onClick={requestLogout}
                     >
-                      <LogOut className="h-4 w-4" /> Sign out
+                      <LogOut className="h-4 w-4" /> Logout
                     </button>
                   </div>
                 </>
@@ -383,6 +396,27 @@ export function AppLayout() {
           </div>
         </main>
       </div>
+
+      <ConfirmDialog
+        open={logoutOpen}
+        title="Logout?"
+        tone="danger"
+        confirmLabel="Logout"
+        cancelLabel="Stay signed in"
+        loading={loggingOut}
+        onClose={() => {
+          if (!loggingOut) setLogoutOpen(false);
+        }}
+        onConfirm={() => {
+          void handleLogout();
+        }}
+        message={
+          <>
+            You are signed in as <span className="font-semibold text-slate-800">{user.fullName}</span> ({user.email}). You will need to sign in
+            again to access LendBridge.
+          </>
+        }
+      />
     </div>
   );
 }
